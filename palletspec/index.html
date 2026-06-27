@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PalletSpec – 木製パレット 寸法計算ツール</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap');
+
+  :root {
+    --green:        #105D2A;
+    --green-light:  #4CAF7D;
+    --green-pale:   #E8F5EE;
+    --green-mid:    #C2E0CE;
+
+    /* Zone backgrounds */
+    --left-bg:     #F4F6F5;
+    --mid-bg:      #FFFFFF;
+    --result-bg:   #F0F7F3;
+
+    /* Surfaces */
+    --surface:     #EAEEF0;
+    --surface2:    #DDE4E8;
+
+    /* Text */
+    --text:        #353F3C;
+    --text-dim:    #5A7A66;
+    --text-muted:  #96B4A2;
+
+    /* Part colors */
+    --col-top:     #105D2A;
+    --col-str:     #5C9E78;
+    --col-bot:     #1A6040;
+    --col-size:    #3A7D6E;
+    --col-vol:     #276D8B;
+
+    --error:       #C0392B;
+    --panel-w:     340px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--mid-bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--green);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 0.04em; }
+  header .sub { font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+
+  /* ===== MAIN LAYOUT ===== */
+  .app { display: flex; flex: 1; overflow: hidden; }
+
+  /* ===== ZONE 1: LEFT INPUT ===== */
+  .left-panel {
+    width: var(--panel-w);
+    min-width: var(--panel-w);
+    background: var(--left-bg);
+    overflow-y: auto;
+    padding: 6px 0 40px;
+    flex-shrink: 0;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.06);
+  }
+
+  .section {
+    padding: 12px 16px;
+    margin: 2px 8px;
+    border-radius: 8px;
+  }
+  .section:hover { background: rgba(46,139,90,0.05); }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: flex-end; }
+  .field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  label { font-size: 11px; color: var(--text-dim); font-weight: 500; }
+
+  input[type="number"] {
+    background: #fff;
+    border: 1.5px solid var(--surface2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    padding: 7px 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus { border-color: var(--green); }
+
+  select {
+    background: #fff;
+    border: 1.5px solid var(--surface2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    padding: 7px 10px;
+    width: 100%;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235A7A66' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  select:focus { border-color: var(--green); }
+
+  .unit {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding-bottom: 9px;
+    font-family: 'Roboto', sans-serif;
+    flex-shrink: 0;
+  }
+
+  .radio-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .radio-btn {
+    flex: 1;
+    min-width: 64px;
+    padding: 6px 8px;
+    background: #fff;
+    border: 1.5px solid var(--surface2);
+    border-radius: 6px;
+    color: var(--text-dim);
+    cursor: pointer;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.4;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .radio-btn:hover { border-color: var(--green-light); color: var(--green); }
+  .radio-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .divider { height: 1px; background: var(--surface); margin: 4px 8px; }
+  .hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.6; }
+
+  /* ===== ZONE 2+3: right side ===== */
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ZONE 2: プレビュー */
+  .preview-area {
+    background: #fff;
+    padding: 16px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .preview-header {
+    align-self: flex-start;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .preview-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 0;
+  }
+  #pallet-svg { max-width: 100%; max-height: 100%; display: block; }
+  .warn {
+    background: #FEF0EF;
+    border-radius: 6px;
+    padding: 7px 12px;
+    color: var(--error);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* ZONE 3: 結果（フラットなセクション一覧） */
+  .res-sec {
+    padding: 12px 4px 14px;
+  }
+  .res-sec + .res-sec {
+    border-top: 1px solid var(--green-mid);
+  }
+  .res-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+  .s-top  .res-label { color: var(--col-top); }
+  .s-str  .res-label { color: var(--col-str); }
+  .s-bot  .res-label { color: var(--col-bot); }
+  .s-size .res-label { color: var(--col-size); }
+  .s-vol  .res-label { color: var(--col-vol); }
+
+  .ri { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; }
+  .ri + .ri { border-top: 1px solid #E4EFE9; }
+  .ri-label { font-size: 12px; color: var(--text-dim); }
+  .ri-value { font-family: 'Roboto', sans-serif; font-size: 14px; font-weight: 600; color: var(--text); }
+  .ri-unit  { font-size: 10px; color: var(--text-muted); margin-left: 2px; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--green-mid); border-radius: 2px; }
+
+  /* ===== 算出寸法トグルボタン ===== */
+  header { justify-content: space-between; }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .reset-btn {
+    background: transparent;
+    color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.55);
+    border-radius: 8px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 15px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.16); border-color: #fff; }
+  .reset-btn:active { transform: scale(0.97); }
+  .results-toggle {
+    background: #fff;
+    color: var(--green);
+    border: none;
+    border-radius: 8px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .results-toggle:hover { background: var(--green-pale); }
+  .results-toggle:active { transform: scale(0.97); }
+  .results-toggle.open { background: var(--green-dim); color: #fff; }
+
+  /* ===== 算出寸法ドロワー ===== */
+  .results-drawer {
+    position: fixed;
+    top: 0; right: 0;
+    height: 100vh;
+    width: 380px;
+    max-width: 88vw;
+    background: var(--result-bg);
+    box-shadow: -6px 0 24px rgba(0,0,0,0.16);
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .results-drawer.open { transform: translateX(0); }
+
+  .drawer-head {
+    background: var(--green);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .drawer-title {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .drawer-close {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    width: 30px; height: 30px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1;
+  }
+  .drawer-close:hover { background: rgba(255,255,255,0.32); }
+
+  .results-drawer .results-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 18px 48px;
+  }
+
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,30,25,0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s;
+    z-index: 40;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>PalletSpec</h1>
+    <div class="sub">木製パレット 寸法計算ツール</div>
+  </div>
+  <div class="header-actions">
+    <button class="reset-btn" onclick="resetAll()">リセット</button>
+    <button id="results-toggle" class="results-toggle" onclick="toggleResults()">算出寸法を表示 ▸</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ZONE 1: 入力 -->
+  <div class="left-panel">
+
+    <div class="section">
+      <div class="section-title">構造タイプ</div>
+      <div class="radio-group" id="type-group">
+        <div class="radio-btn active" onclick="setType('double',this)">両面<br><span style="font-size:10px;opacity:.75">天+根太+底</span></div>
+        <div class="radio-btn"        onclick="setType('single',this)">2段<br><span style="font-size:10px;opacity:.75">天+根太</span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-title">完成サイズ（外形）</div>
+      <div class="row">
+        <div class="field"><label>幅 W</label><input type="number" id="pW" value="1100" min="100" oninput="calc()"></div>
+        <div class="unit">mm</div>
+        <div class="field"><label>奥行 D</label><input type="number" id="pD" value="1100" min="100" oninput="calc()"></div>
+        <div class="unit">mm</div>
+      </div>
+      <div class="hint">高さは各木材の厚みから自動計算</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-title">天面板</div>
+      <div class="row">
+        <div class="field"><label>幅</label><input type="number" id="tW" value="90" min="20" oninput="calc()"></div>
+        <div class="unit">mm</div>
+        <div class="field"><label>厚み</label><input type="number" id="tT" value="13" min="5" oninput="calc()"></div>
+        <div class="unit">mm</div>
+      </div>
+      <div class="row">
+        <div class="field"><label>本数（サイズに合わせて選択）</label>
+          <select id="tCount" onchange="onCountChange('t')"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section" id="bottom-section">
+      <div class="section-title">底面板</div>
+      <div class="row" style="margin-bottom:10px">
+        <div class="field">
+          <label>仕様</label>
+          <div class="radio-group" id="bot-same-group">
+            <div class="radio-btn active" onclick="setBotSame(true,this)">天面材と同じ</div>
+            <div class="radio-btn"        onclick="setBotSame(false,this)">個別に指定</div>
+          </div>
+        </div>
+      </div>
+      <div id="bot-custom" style="display:none">
+        <div class="row">
+          <div class="field"><label>幅</label><input type="number" id="bW" value="90" min="20" oninput="calc()"></div>
+          <div class="unit">mm</div>
+          <div class="field"><label>厚み</label><input type="number" id="bT" value="13" min="5" oninput="calc()"></div>
+          <div class="unit">mm</div>
+        </div>
+        <div class="row">
+          <div class="field"><label>本数（サイズに合わせて選択）</label>
+            <select id="bCount" onchange="onCountChange('b')"></select>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="bot-same-hint">天面板と同じ寸法・向き・隙間で計算します</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-title">根太</div>
+      <div class="row">
+        <div class="field"><label>幅</label><input type="number" id="sW" value="30" min="20" oninput="calc()"></div>
+        <div class="unit">mm</div>
+        <div class="field"><label>高さ</label><input type="number" id="sH" value="67" min="20" oninput="calc()"></div>
+        <div class="unit">mm</div>
+      </div>
+      <div class="row">
+        <div class="field"><label>本数</label><input type="number" id="sCount" value="3" min="2" max="10" oninput="calc()"></div>
+        <div class="unit">本</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-title">積み上げ数</div>
+      <div class="row">
+        <div class="field"><label>段数（パレットの積み重ね）</label>
+          <select id="stackCount" onchange="onStackChange()">
+            <option value="1" selected>1 段</option>
+            <option value="2">2 段</option>
+            <option value="3">3 段</option>
+            <option value="4">4 段</option>
+            <option value="5">5 段</option>
+            <option value="6">6 段</option>
+            <option value="7">7 段</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint">積み上げ時の総高さ・総材積を算出寸法に表示します</div>
+    </div>
+
+  </div>
+
+  <!-- ZONE 2+3 -->
+  <div class="right-panel">
+
+    <!-- ZONE 2: プレビュー -->
+    <div class="preview-area">
+      <div class="preview-header">リアルタイムプレビュー</div>
+      <div class="preview-stage">
+        <svg id="pallet-svg" viewBox="0 0 920 440" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="warn-area"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 算出寸法ドロワー（右側スライドパネル） -->
+  <div class="results-drawer" id="results-drawer">
+    <div class="drawer-head">
+      <span class="drawer-title">算出寸法</span>
+      <button class="drawer-close" onclick="toggleResults()" aria-label="閉じる">✕</button>
+    </div>
+    <div class="results-grid" id="results-area"></div>
+  </div>
+
+</div>
+
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleResults()"></div>
+
+<script>
+let state = {
+  type: 'double',
+  botSame: true,
+  pW: 1100, pD: 1100,
+  tW: 90, tT: 13, tDir: 'W', tCount: 10,
+  bW: 90, bT: 13, bDir: 'W', bCount: 10,
+  sW: 30, sH: 67, sCount: 3,
+  stackCount: 1,
+};
+
+function toggleResults() {
+  const open = document.getElementById('results-drawer').classList.toggle('open');
+  document.getElementById('drawer-backdrop').classList.toggle('open', open);
+  const btn = document.getElementById('results-toggle');
+  btn.classList.toggle('open', open);
+  btn.textContent = open ? '算出寸法を閉じる ✕' : '算出寸法を表示 ▸';
+}
+function onStackChange() {
+  state.stackCount = parseInt(document.getElementById('stackCount').value) || 1;
+  calc();
+}
+
+function resetAll() {
+  // 入力欄を初期値へ
+  const defs = { pW:1100, pD:1100, tW:90, tT:13, bW:90, bT:13, sW:30, sH:67, sCount:3 };
+  Object.entries(defs).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+  // state を初期化
+  Object.assign(state, {
+    type: 'double', botSame: true,
+    pW:1100, pD:1100,
+    tW:90, tT:13, tDir:'W', tCount:10,
+    bW:90, bT:13, bDir:'W', bCount:10,
+    sW:30, sH:67, sCount:3, stackCount:1,
+  });
+  // 構造タイプ（両面）・底面仕様（天面材と同じ）をリセット
+  document.querySelectorAll('#type-group .radio-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('#bot-same-group .radio-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.getElementById('bottom-section').style.display = '';
+  document.getElementById('bot-custom').style.display = 'none';
+  document.getElementById('bot-same-hint').style.display = '';
+  const st = document.getElementById('stackCount'); if (st) st.value = '1';
+  calc();
+}
+
+function setType(v, el) {
+  state.type = v;
+  document.querySelectorAll('#type-group .radio-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('bottom-section').style.display = v === 'single' ? 'none' : '';
+  calc();
+}
+function setBotSame(same, el) {
+  state.botSame = same;
+  document.querySelectorAll('#bot-same-group .radio-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('bot-custom').style.display = same ? 'none' : '';
+  document.getElementById('bot-same-hint').style.display = same ? '' : 'none';
+  calc();
+}
+function onCountChange(which) {
+  const sel = document.getElementById(which + 'Count');
+  state[which + 'Count'] = parseInt(sel.value) || 1;
+  calc();
+}
+function readInputs() {
+  ['pW','pD','tW','tT','bW','bT','sW','sH','sCount'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) state[id] = parseFloat(el.value) || 0;
+  });
+}
+// 板幅とスパンから入る最大本数を求め、プルダウンを再生成
+function populateCount(which) {
+  const s = state;
+  const boardW = which === 't' ? s.tW : s.bW;
+  const dir    = which === 't' ? s.tDir : s.bDir;
+  const span   = dir === 'W' ? s.pW : s.pD;
+  const sel = document.getElementById(which + 'Count');
+  if (!sel) return;
+
+  const maxFit = Math.max(1, Math.floor(span / Math.max(boardW, 1)));
+  let cur = s[which + 'Count'] || maxFit;
+  if (cur > maxFit) cur = maxFit;
+  if (cur < 1) cur = 1;
+
+  let opts = '';
+  for (let n = 1; n <= maxFit; n++) {
+    const gap = n > 1 ? (span - n * boardW) / (n - 1) : 0;
+    const gtxt = n > 1 ? `隙間 ${(+gap.toFixed(1))}mm` : '隙間なし';
+    opts += `<option value="${n}"${n === cur ? ' selected' : ''}>${n} 枚 ・ ${gtxt}</option>`;
+  }
+  sel.innerHTML = opts;
+  s[which + 'Count'] = cur;
+}
+// 本数から隙間を逆算
+function gapForCount(span, boardW, n) {
+  if (boardW <= 0 || n <= 0) return { n: 0, actualGap: 0 };
+  if (n === 1) return { n: 1, actualGap: 0 };
+  return { n, actualGap: (span - n * boardW) / (n - 1) };
+}
+function compute() {
+  readInputs();
+  const s = state, warnings = [];
+
+  // プルダウンの選択肢をサイズに合わせて更新
+  populateCount('t');
+  if (s.type !== 'single' && !s.botSame) populateCount('b');
+
+  const tSpan = s.tDir === 'W' ? s.pW : s.pD;
+  const tLen  = s.tDir === 'W' ? s.pD : s.pW;
+  const top = gapForCount(tSpan, s.tW, s.tCount);
+  if (top.actualGap < 0) warnings.push('天面: 板が多すぎて収まりません。');
+
+  let bot = { n: 0, actualGap: 0 }, bLen = 0;
+  let bW = s.bW, bT = s.bT, bDir = s.bDir, bCount = s.bCount;
+  if (s.type !== 'single') {
+    if (s.botSame) {            // 底面 = 天面と同じ
+      bW = s.tW; bT = s.tT; bDir = s.tDir; bCount = s.tCount;
+    }
+    const bSpan = bDir === 'W' ? s.pW : s.pD;
+    bLen = bDir === 'W' ? s.pD : s.pW;
+    bot = gapForCount(bSpan, bW, bCount);
+    if (bot.actualGap < 0) warnings.push('底面: 板が多すぎて収まりません。');
+  }
+  const sLen = s.pD;
+  let totalH = s.tT + s.sH;
+  if (s.type !== 'single') totalH += bT;
+
+  const volTop = top.n * (s.tW/1000) * (tLen/1000) * (s.tT/1000);
+  const volBot = s.type !== 'single' ? bot.n * (bW/1000) * (bLen/1000) * (bT/1000) : 0;
+  const volStr = s.sCount * (s.sW/1000) * (sLen/1000) * (s.sH/1000);
+  const totalVol = volTop + volBot + volStr;
+
+  const stack = s.stackCount || 1;
+  return {
+    top: { ...top, len: tLen, span: tSpan },
+    bot: { ...bot, len: bLen, w: bW, t: bT, dir: bDir },
+    sLen, sCount: s.sCount, totalH,
+    volTop, volBot, volStr, totalVol,
+    stack, stackedH: totalH * stack, stackedVol: totalVol * stack,
+    warnings,
+  };
+}
+
+// ===== SVG描画（4タイル・レスポンシブ） =====
+function drawSVG(res) {
+  const svg = document.getElementById('pallet-svg');
+  const s = state;
+
+  // レイアウト判定（縦長なら1列）
+  const container = svg.parentElement;
+  const cw = container.clientWidth || 500;
+  const ch = container.clientHeight || 300;
+  const vertical = ch > cw * 0.85;
+
+  const C_TOP_FILL='#A8D5BE', C_TOP_STR='#105D2A';
+  const C_STR_FILL='#5C9E78', C_STR_STR='#1A6040';
+  const C_BOT_FILL='#7BC4A0', C_BOT_STR='#2E7050';
+  const C_DIM='#105D2A', C_LABEL='#5A7A66';
+
+  const TW=460, TH=220, arr=5;
+  const VW = vertical ? TW     : TW*2;
+  const VH = vertical ? TH*4   : TH*2;
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+
+  // 4タイルの原点 [TX, TY]
+  const T = vertical
+    ? [[0,0],[0,TH],[0,TH*2],[0,TH*3]]
+    : [[0,0],[TW,0],[0,TH],[TW,TH]];
+
+  let h='';
+
+  // 背景
+  const bgs=['#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF'];
+  for(let i=0;i<4;i++)
+    h+=`<rect x="${T[i][0]}" y="${T[i][1]}" width="${TW}" height="${TH}" fill="${bgs[i]}"/>`;
+
+  // 仕切り線
+  if(vertical) {
+    for(let i=1;i<4;i++)
+      h+=`<line x1="0" y1="${TH*i}" x2="${TW}" y2="${TH*i}" stroke="#E0E6E2" stroke-width="1"/>`;
+  } else {
+    h+=`<line x1="${TW}" y1="0" x2="${TW}" y2="${VH}" stroke="#E0E6E2" stroke-width="1"/>`;
+    h+=`<line x1="0" y1="${TH}" x2="${VW}" y2="${TH}" stroke="#E0E6E2" stroke-width="1"/>`;
+  }
+
+  // ヘルパー
+  const mkTitle=(tx,ty,txt)=>`<text x="${tx+TW/2}" y="${ty+17}" text-anchor="middle" fill="${C_LABEL}" font-family="Noto Sans JP,sans-serif" font-size="12" font-weight="700">${txt}</text>`;
+  const dimH=(x1,x2,y,lbl)=>
+    `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<line x1="${x1}" y1="${y-arr}" x2="${x1}" y2="${y+arr}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<line x1="${x2}" y1="${y-arr}" x2="${x2}" y2="${y+arr}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<text x="${(x1+x2)/2}" y="${y+13}" text-anchor="middle" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">${lbl}</text>`;
+  const dimV=(x,y1,y2,lbl)=>
+    `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<line x1="${x-arr}" y1="${y1}" x2="${x+arr}" y2="${y1}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<line x1="${x-arr}" y1="${y2}" x2="${x+arr}" y2="${y2}" stroke="${C_DIM}" stroke-width="1"/>` +
+    `<text x="${x-11}" y="${(y1+y2)/2}" text-anchor="middle" transform="rotate(-90 ${x-11} ${(y1+y2)/2})" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">${lbl}</text>`;
+
+  // 平面図 共通
+  function drawPlan(TX,TY,titleTxt,boards,bFill,bStr,isBotFace) {
+    h+=mkTitle(TX,TY,titleTxt);
+    const ML=50,MR=22,MT=34,MB=44;
+    const aW=TW-ML-MR, aH=TH-MT-MB;
+    const sc=Math.min(aW/Math.max(s.pW,1),aH/Math.max(s.pD,1));
+    const pw=s.pW*sc, ph=s.pD*sc;
+    const ox=TX+ML+(aW-pw)/2, oy=TY+MT+(aH-ph)/2;
+
+    h+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="#fff" rx="2" stroke="#C8DDD4" stroke-width="0.8"/>`;
+
+    const {n,actualGap,boardW,dir}=boards;
+    if(n>0&&boardW>0) {
+      if(dir==='W') {
+        for(let i=0;i<n;i++) {
+          const by=oy+i*(boardW+actualGap)*sc, bh=boardW*sc;
+          if(by+bh>oy+ph+0.5) break;
+          h+=`<rect x="${ox+0.5}" y="${by+0.5}" width="${pw-1}" height="${Math.max(bh-1,1)}" fill="${bFill}" stroke="${bStr}" stroke-width="0.6" rx="1"/>`;
+        }
+      } else {
+        for(let i=0;i<n;i++) {
+          const bx=ox+i*(boardW+actualGap)*sc, bw=boardW*sc;
+          if(bx+bw>ox+pw+0.5) break;
+          h+=`<rect x="${bx+0.5}" y="${oy+0.5}" width="${Math.max(bw-1,1)}" height="${ph-1}" fill="${bFill}" stroke="${bStr}" stroke-width="0.6" rx="1"/>`;
+        }
+      }
+    }
+
+    const swsc=s.sW*sc;
+    const sStep=res.sCount>1?(pw-swsc)/(res.sCount-1):0;
+    const sClr=isBotFace?'#1A6040':'#3A6E52';
+    for(let i=0;i<res.sCount;i++) {
+      const sx=ox+i*sStep;
+      h+=`<rect x="${sx}" y="${oy}" width="${swsc}" height="${ph}" fill="${sClr}" opacity="0.17"/>`;
+      h+=`<rect x="${sx}" y="${oy}" width="${swsc}" height="${ph}" fill="none" stroke="${C_STR_STR}" stroke-width="0.8" stroke-dasharray="5,3"/>`;
+    }
+    h+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="none" rx="2" stroke="${bStr}" stroke-width="1.1"/>`;
+    h+=dimH(ox,ox+pw,oy+ph+20,`${s.pW} mm`);
+    h+=dimV(ox-20,oy,oy+ph,`${s.pD} mm`);
+  }
+
+  // TILE 1: 平面図（天面）
+  drawPlan(T[0][0],T[0][1],'平面図（天面）',
+    {n:res.top.n,actualGap:res.top.actualGap,boardW:s.tW,dir:s.tDir},
+    C_TOP_FILL,C_TOP_STR,false);
+
+  // TILE 2: 平面図（底面）
+  const [TX2,TY2]=T[1];
+  if(s.type==='single') {
+    h+=mkTitle(TX2,TY2,'平面図（底面）');
+    const ML=50,MR=22,MT=34,MB=44;
+    const aW=TW-ML-MR,aH=TH-MT-MB;
+    const sc=Math.min(aW/Math.max(s.pW,1),aH/Math.max(s.pD,1));
+    const pw=s.pW*sc,ph=s.pD*sc;
+    const ox=TX2+ML+(aW-pw)/2,oy=TY2+MT+(aH-ph)/2;
+    h+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="#fff" rx="2" stroke="#C8DDD4" stroke-width="0.8"/>`;
+    const swsc=s.sW*sc,sStep=res.sCount>1?(pw-swsc)/(res.sCount-1):0;
+    for(let i=0;i<res.sCount;i++) {
+      const sx=ox+i*sStep;
+      h+=`<rect x="${sx+0.5}" y="${oy+0.5}" width="${Math.max(swsc-1,1)}" height="${ph-1}" fill="${C_STR_FILL}" stroke="${C_STR_STR}" stroke-width="0.6" rx="1"/>`;
+    }
+    h+=`<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="none" rx="2" stroke="${C_STR_STR}" stroke-width="1.1"/>`;
+    h+=`<text x="${ox+pw/2}" y="${oy+ph/2+5}" text-anchor="middle" fill="${C_LABEL}" font-family="Noto Sans JP,sans-serif" font-size="10" opacity="0.6">（底面なし）</text>`;
+    h+=dimH(ox,ox+pw,oy+ph+20,`${s.pW} mm`);
+    h+=dimV(ox-20,oy,oy+ph,`${s.pD} mm`);
+  } else {
+    drawPlan(TX2,TY2,'平面図（底面）',
+      {n:res.bot.n,actualGap:res.bot.actualGap,boardW:res.bot.w,dir:res.bot.dir},
+      C_BOT_FILL,C_BOT_STR,true);
+  }
+
+  const stack=res.stack||1;
+  const effH=res.totalH*stack;
+  const hLbl=stack>1?`${res.stackedH}mm`:`${res.totalH}mm`;
+
+  // TILE 3: 側面図（W方向）
+  {
+    const [TX3,TY3]=T[2];
+    h+=mkTitle(TX3,TY3,stack>1?`側面図（${stack}段積み・W）`:'側面図（W方向）');
+    const ML=52,MR=72,MT=34,MB=44;
+    const aW=TW-ML-MR,aH=TH-MT-MB;
+    const sc=Math.min(aW/Math.max(s.pW,1),aH/Math.max(effH,1))*0.65;
+    const dw=s.pW*sc,dh=effH*sc;
+    const ox=TX3+ML+(aW-dw)/2,oy=TY3+MT+(aH-dh)/2;
+    const strWsc=Math.max(s.sW*sc,3);
+    const gap2=res.sCount>1?(dw-res.sCount*strWsc)/(res.sCount-1):0;
+    const strGapMM=res.sCount>1?+((s.pW-res.sCount*s.sW)/(res.sCount-1)).toFixed(1):0;
+
+    function drawPalW(py,lbl) {
+      let y=py;
+      const tH=Math.max(s.tT*sc,2);
+      const sHsc=Math.max(s.sH*sc,4);
+      const bH=s.type!=='single'?Math.max(res.bot.t*sc,2):0;
+
+      // 天面板
+      h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${tH}" fill="${C_TOP_FILL}" stroke="${C_TOP_STR}" stroke-width="0.8" rx="1"/>`;
+      y+=tH;
+
+      // 根太
+      for(let i=0;i<res.sCount;i++) {
+        const sx=ox+i*(strWsc+gap2);
+        h+=`<rect x="${sx}" y="${y}" width="${strWsc}" height="${sHsc}" fill="${C_STR_FILL}" stroke="${C_STR_STR}" stroke-width="0.8" rx="1"/>`;
+      }
+      if(res.sCount>1) for(let i=0;i<res.sCount-1;i++) {
+        const fx=ox+i*(strWsc+gap2)+strWsc;
+        h+=`<rect x="${fx}" y="${y}" width="${gap2}" height="${sHsc}" fill="#EAF5EF"/>`;
+        if(lbl&&gap2>18&&sHsc>14)
+          h+=`<text x="${fx+gap2/2}" y="${y+sHsc/2+4}" text-anchor="middle" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="9" font-weight="600">${strGapMM}mm</text>`;
+      }
+      y+=sHsc;
+
+      // 底面板
+      if(s.type!=='single') {
+        h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${bH}" fill="${C_BOT_FILL}" stroke="${C_BOT_STR}" stroke-width="0.8" rx="1"/>`;
+        y+=bH;
+      }
+
+      // ラベル（重なり防止: 最小間隔 13px）
+      if(lbl) {
+        const lx=ox+dw+7, mg=13;
+        const ly1=py+tH/2+4;
+        const ly2=Math.max(py+tH+sHsc/2+4, ly1+mg);
+        h+=`<text x="${lx}" y="${ly1}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">天面 ${s.tT}mm</text>`;
+        h+=`<text x="${lx}" y="${ly2}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">根太 ${s.sH}mm</text>`;
+        if(s.type!=='single') {
+          const ly3=Math.max(py+tH+sHsc+bH/2+4, ly2+mg);
+          h+=`<text x="${lx}" y="${ly3}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">底面 ${res.bot.t}mm</text>`;
+        }
+      }
+      return y;
+    }
+
+    let py=oy;
+    for(let k=0;k<stack;k++) {
+      if(k>0) h+=`<line x1="${ox}" y1="${py}" x2="${ox+dw}" y2="${py}" stroke="#C8DDD4" stroke-width="0.7"/>`;
+      py=drawPalW(py,k===0);
+    }
+    h+=dimH(ox,ox+dw,oy+dh+20,`${s.pW} mm`);
+    h+=dimV(ox-22,oy,oy+dh,hLbl);
+  }
+
+  // TILE 4: 正面図（D方向）
+  {
+    const [TX4,TY4]=T[3];
+    h+=mkTitle(TX4,TY4,stack>1?`正面図（${stack}段積み・D）`:'正面図（D方向）');
+    const ML=52,MR=72,MT=34,MB=44;
+    const aW=TW-ML-MR,aH=TH-MT-MB;
+    const sc=Math.min(aW/Math.max(s.pD,1),aH/Math.max(effH,1))*0.65;
+    const dw=s.pD*sc,dh=effH*sc;
+    const ox=TX4+ML+(aW-dw)/2,oy=TY4+MT+(aH-dh)/2;
+
+    function drawPalD(py,lbl) {
+      let y=py;
+      const tH=Math.max(s.tT*sc,2);
+      const sHsc=Math.max(s.sH*sc,4);
+      const bH=s.type!=='single'?Math.max(res.bot.t*sc,2):0;
+
+      // 天面板
+      if(s.tDir==='W') {
+        for(let i=0;i<res.top.n;i++) {
+          const bx=ox+i*(s.tW+res.top.actualGap)*sc, bw=s.tW*sc;
+          if(bx+bw>ox+dw+0.5) break;
+          h+=`<rect x="${bx+0.5}" y="${y+0.5}" width="${Math.max(bw-1,1)}" height="${Math.max(tH-1,1)}" fill="${C_TOP_FILL}" stroke="${C_TOP_STR}" stroke-width="0.5" rx="0.5"/>`;
+        }
+        h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${tH}" fill="none" stroke="${C_TOP_STR}" stroke-width="0.8" rx="1"/>`;
+      } else {
+        h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${tH}" fill="${C_TOP_FILL}" stroke="${C_TOP_STR}" stroke-width="0.8" rx="1"/>`;
+      }
+      y+=tH;
+
+      // 根太
+      h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${sHsc}" fill="${C_STR_FILL}" stroke="${C_STR_STR}" stroke-width="0.8" rx="1"/>`;
+      y+=sHsc;
+
+      // 底面板
+      if(s.type!=='single') {
+        if(res.bot.dir==='W') {
+          for(let i=0;i<res.bot.n;i++) {
+            const bx=ox+i*(res.bot.w+res.bot.actualGap)*sc, bw2=res.bot.w*sc;
+            if(bx+bw2>ox+dw+0.5) break;
+            h+=`<rect x="${bx+0.5}" y="${y+0.5}" width="${Math.max(bw2-1,1)}" height="${Math.max(bH-1,1)}" fill="${C_BOT_FILL}" stroke="${C_BOT_STR}" stroke-width="0.5" rx="0.5"/>`;
+          }
+          h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${bH}" fill="none" stroke="${C_BOT_STR}" stroke-width="0.8" rx="1"/>`;
+        } else {
+          h+=`<rect x="${ox}" y="${y}" width="${dw}" height="${bH}" fill="${C_BOT_FILL}" stroke="${C_BOT_STR}" stroke-width="0.8" rx="1"/>`;
+        }
+        y+=bH;
+      }
+
+      // ラベル（重なり防止: 最小間隔 13px）
+      if(lbl) {
+        const lx=ox+dw+7, mg=13;
+        const ly1=py+tH/2+4;
+        const ly2=Math.max(py+tH+sHsc/2+4, ly1+mg);
+        h+=`<text x="${lx}" y="${ly1}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">天面 ${s.tT}mm</text>`;
+        h+=`<text x="${lx}" y="${ly2}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">根太 ${s.sH}mm</text>`;
+        if(s.type!=='single') {
+          const ly3=Math.max(py+tH+sHsc+bH/2+4, ly2+mg);
+          h+=`<text x="${lx}" y="${ly3}" fill="${C_DIM}" font-family="Roboto,sans-serif" font-size="10" font-weight="600">底面 ${res.bot.t}mm</text>`;
+        }
+      }
+      return y;
+    }
+
+    let py=oy;
+    for(let k=0;k<stack;k++) {
+      if(k>0) h+=`<line x1="${ox}" y1="${py}" x2="${ox+dw}" y2="${py}" stroke="#C8DDD4" stroke-width="0.7"/>`;
+      py=drawPalD(py,k===0);
+    }
+    h+=dimH(ox,ox+dw,oy+dh+20,`${s.pD} mm`);
+    h+=dimV(ox-22,oy,oy+dh,hLbl);
+  }
+
+  svg.innerHTML = h;
+}
+
+
+// ===== 結果表示 =====
+function renderResults(res) {
+  const s = state;
+  document.getElementById('warn-area').innerHTML =
+    res.warnings.map(w => `<div class="warn">${w}</div>`).join('');
+
+  const fmt = v => isNaN(v) ? '—' : (+v.toFixed(1) === Math.round(v) ? Math.round(v) : v.toFixed(1));
+  const fmtV = v => (v * 1e6).toFixed(0);
+  const ri = (l, v, u) =>
+    `<div class="ri"><span class="ri-label">${l}</span><span class="ri-value">${v}<span class="ri-unit">${u}</span></span></div>`;
+  const sec = (cls, label, rows) =>
+    `<div class="res-sec ${cls}"><div class="res-label">${label}</div>${rows}</div>`;
+
+  // 長辺合計（本数 × 1本の長さ）
+  const topTotalLen = res.top.n * res.top.len;
+  const strTotalLen = res.sCount * res.sLen;
+  const botTotalLen = res.bot.n * res.bot.len;
+
+  let h = '';
+
+  // 1) 完成サイズ
+  h += sec('s-size', '完成サイズ',
+    ri('幅 W', fmt(s.pW), ' mm') +
+    ri('奥行 D', fmt(s.pD), ' mm') +
+    ri('高さ H（1段）', fmt(res.totalH), ' mm') +
+    (res.stack > 1 ? ri(`積み上げ高さ（${res.stack}段）`, fmt(res.stackedH), ' mm') : '')
+  );
+
+  // 2) 天面板
+  h += sec('s-top', '天面板',
+    ri('枚数', res.top.n, ' 枚') +
+    ri('長さ（長辺）', fmt(res.top.len), ' mm') +
+    ri('幅', fmt(s.tW), ' mm') +
+    ri('厚み', fmt(s.tT), ' mm') +
+    ri('実際の隙間', fmt(res.top.actualGap), ' mm') +
+    ri('長辺合計', fmt(topTotalLen), ' mm')
+  );
+
+  // 3) 根太
+  h += sec('s-str', '根太',
+    ri('本数', res.sCount, ' 本') +
+    ri('長さ（長辺）', fmt(res.sLen), ' mm') +
+    ri('幅', fmt(s.sW), ' mm') +
+    ri('高さ', fmt(s.sH), ' mm') +
+    ri('ピッチ', res.sCount > 1 ? fmt((s.pW - s.sW) / (res.sCount - 1)) : '—', ' mm') +
+    ri('長辺合計', fmt(strTotalLen), ' mm')
+  );
+
+  // 4) 底面板
+  if (s.type !== 'single') {
+    h += sec('s-bot', `底面板${s.botSame ? '（天面材と同じ）' : ''}`,
+      ri('枚数', res.bot.n, ' 枚') +
+      ri('長さ（長辺）', fmt(res.bot.len), ' mm') +
+      ri('幅', fmt(res.bot.w), ' mm') +
+      ri('厚み', fmt(res.bot.t), ' mm') +
+      ri('実際の隙間', fmt(res.bot.actualGap), ' mm') +
+      ri('長辺合計', fmt(botTotalLen), ' mm')
+    );
+  }
+
+  // 5) 材積まとめ
+  h += sec('s-vol', '材積まとめ',
+    ri('天面板', fmtV(res.volTop), ' cm³') +
+    (s.type !== 'single' ? ri('底面板', fmtV(res.volBot), ' cm³') : '') +
+    ri('根太', fmtV(res.volStr), ' cm³') +
+    ri('総材積（1段）', fmtV(res.totalVol), ' cm³') +
+    (res.stack > 1 ? ri(`積み上げ総材積（${res.stack}段）`, fmtV(res.stackedVol), ' cm³') : '')
+  );
+
+  document.getElementById('results-area').innerHTML = h;
+}
+
+function calc() {
+  const res = compute();
+  drawSVG(res);
+  renderResults(res);
+}
+calc();
+window.addEventListener('resize', calc);
+</script>
+</body>
+</html>
